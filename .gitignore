@@ -1,0 +1,45 @@
+# ====== Ambientes Python ======
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# ====== Modelos / Checkpoints (grandes demais para git) ======
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.engine
+*.bin
+*.safetensors
+
+# ====== Saídas de treino ======
+runs/
+wandb/
+mlruns/
+lightning_logs/
+
+# ====== macOS / Editores ======
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# ====== Claude / ferramentas locais ======
+.claude/
+Untitled
+
+# ====== Scripts/diretórios locais já listados antes ======
+/_analise_overfitting.py
+/_comparar_padding_15_vs_20.py
+/_medir_expansao_bbox.py
+/_provar_predicao.py
+/analise_overfitting/
+/comparacao_padding/
+
+# ====== Dados sensíveis ======
+*.env
+.env.local

@@ -1,0 +1,164 @@
+# =============================================================================
+# Config: HRNet-W32 para 19 keypoints faciais bovinos
+# =============================================================================
+
+experiment:
+  name: "hrnet_w32_cow_face_v1"
+  seed: 42
+  output_dir: "./runs"
+
+dataset:
+  # Caminhos do COCO (symlinks limpos em /home/joao/treino_keypoits/dataset/)
+  annotations: "/home/joao/treino_keypoits/dataset/annotations/person_keypoints_default.json"
+  images_dir: "/home/joao/treino_keypoits/dataset/images"
+  num_keypoints: 19
+  category_id: 2  # "Keypoints Face" no seu JSON
+
+  # Nome dos keypoints (ordem do JSON original)
+  keypoint_names:
+    - esq_chifre_esq
+    - topo_chifre_esq
+    - dir_chifre_esq
+    - topo_cabeca
+    - esq_chifre_dir
+    - topo_chifre_dir
+    - dir_chifre_dir
+    - testa_esq
+    - testa_direita
+    - topo_olho_esq
+    - baixo_olho_esq
+    - topo_olho_dir
+    - baixo_olho_dir
+    - chanfro_esq
+    - chanfro_dir
+    - topo_esq_focinho
+    - topo_dir_focinho
+    - baixo_esq_focinho
+    - baixo_dir_focinho
+
+  # Pares simétricos para flip horizontal: [idx_esq, idx_dir]
+  # Críticos para que o flip não bagunce os labels
+  flip_pairs:
+    - [0, 6]    # esq_chifre_esq <-> dir_chifre_dir
+    - [1, 5]    # topo_chifre_esq <-> topo_chifre_dir
+    - [2, 4]    # dir_chifre_esq <-> esq_chifre_dir
+    - [7, 8]    # testa_esq <-> testa_direita
+    - [9, 11]   # topo_olho_esq <-> topo_olho_dir
+    - [10, 12]  # baixo_olho_esq <-> baixo_olho_dir
+    - [13, 14]  # chanfro_esq <-> chanfro_dir
+    - [15, 16]  # topo_esq_focinho <-> topo_dir_focinho
+    - [17, 18]  # baixo_esq_focinho <-> baixo_dir_focinho
+    # Índice 3 (topo_cabeca) é central -> não tem par
+
+  # Sigmas estilo COCO-OKS por keypoint (tolerância relativa)
+  # Pontos finos (olho, focinho) -> sigma menor; chifres -> maior
+  sigmas:
+    - 0.035  # esq_chifre_esq
+    - 0.035  # topo_chifre_esq
+    - 0.035  # dir_chifre_esq
+    - 0.030  # topo_cabeca
+    - 0.035  # esq_chifre_dir
+    - 0.035  # topo_chifre_dir
+    - 0.035  # dir_chifre_dir
+    - 0.025  # testa_esq
+    - 0.025  # testa_direita
+    - 0.018  # topo_olho_esq
+    - 0.018  # baixo_olho_esq
+    - 0.018  # topo_olho_dir
+    - 0.018  # baixo_olho_dir
+    - 0.025  # chanfro_esq
+    - 0.025  # chanfro_dir
+    - 0.020  # topo_esq_focinho
+    - 0.020  # topo_dir_focinho
+    - 0.020  # baixo_esq_focinho
+    - 0.020  # baixo_dir_focinho
+
+  # Esqueleto para visualização (índices 0-based de pares conectados)
+  skeleton:
+    - [0, 1]   # contorno chifre esq
+    - [1, 2]
+    - [2, 3]   # ponte para topo_cabeca
+    - [3, 4]
+    - [4, 5]
+    - [5, 6]   # contorno chifre dir
+    - [7, 9]   # testa esq -> olho esq
+    - [8, 11]  # testa dir -> olho dir
+    - [9, 10]  # olho esq topo-baixo
+    - [11, 12] # olho dir topo-baixo
+    - [13, 15] # chanfro esq -> focinho topo esq
+    - [14, 16] # chanfro dir -> focinho topo dir
+    - [15, 16] # topo focinho
+    - [15, 17] # focinho topo-baixo esq
+    - [16, 18] # focinho topo-baixo dir
+    - [17, 18] # baixo focinho
+
+input:
+  # Tamanho do crop alimentado ao modelo (W, H)
+  image_size: [256, 256]
+  # Tamanho do heatmap de saída (geralmente 1/4 da entrada para HRNet)
+  heatmap_size: [64, 64]
+  # Sigma do heatmap gaussiano (em pixels do heatmap)
+  heatmap_sigma: 2.0
+  # Margem para expansão da bbox (15-25% recomendado)
+  bbox_padding: 0.15
+  # Normalização ImageNet (porque backbone foi pré-treinado nele)
+  mean: [0.485, 0.456, 0.406]
+  std: [0.229, 0.224, 0.225]
+
+model:
+  name: "hrnet_w32"
+  pretrained: true              # carrega pesos COCO/ImageNet
+  num_keypoints: 19
+  # Inicialização da última camada de keypoints (do zero, já que é tarefa nova)
+  final_conv_init: "normal"     # normal | xavier
+
+augmentation:
+  rotate_limit: 30
+  scale_limit: 0.20
+  shift_limit: 0.10
+  brightness_limit: 0.3
+  contrast_limit: 0.3
+  hue_shift_limit: 10
+  sat_shift_limit: 20
+  val_shift_limit: 15
+  motion_blur_p: 0.20
+  gauss_noise_p: 0.20
+  clahe_p: 0.20
+  coarse_dropout_p: 0.30
+  perspective_p: 0.30
+  hflip_p: 0.50
+
+training:
+  epochs: 200
+  batch_size: 16
+  num_workers: 4
+  optimizer: "adamw"
+  lr: 0.0005
+  weight_decay: 0.0001
+  # Schedule: warmup linear + cosine annealing
+  warmup_epochs: 5
+  min_lr: 0.00001
+  # Diferentes LRs para backbone vs head (fine-tuning estável)
+  backbone_lr_mult: 0.1
+  # Early stopping
+  early_stopping_patience: 25
+  early_stopping_metric: "val_pck@0.05"  # maximize
+  # Gradient clipping
+  grad_clip_norm: 1.0
+  # Checkpoint
+  save_best_only: true
+  save_last: true
+
+validation:
+  # K-fold para datasets pequenos (90 imagens)
+  use_kfold: true
+  n_folds: 5
+  # PCK thresholds (fração da diagonal da bbox)
+  pck_thresholds: [0.05, 0.10, 0.20]
+
+logging:
+  use_wandb: false              # ative se quiser logging no Weights & Biases
+  wandb_project: "cow-face-keypoints"
+  wandb_entity: null  # ajustar
+  log_images_every: 10  # epochs
+  num_val_images_to_log: 8
